@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: AgentLens Community Discussions
+    url: https://github.com/syntax-error-root/agentlens/discussions
+    about: Ask questions, share architectures, and discuss AI observability with the community.

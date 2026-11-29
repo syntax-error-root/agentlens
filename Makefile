@@ -1,4 +1,9 @@
-.PHONY: setup up down migrate fmt lint test build clean install install-agent
+.PHONY: setup up down migrate fmt lint test build clean install install-agent check
+
+check: fmt lint test
+	@for f in scripts/*.sh; do bash -n "$$f"; done
+	@python3 -m py_compile scripts/verify_telemetry.py
+	@echo "All pre-PR quality checks passed successfully."
 
 install:
 	./scripts/install.sh
