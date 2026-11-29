@@ -81,7 +81,34 @@
 
 ## Quickstart
 
-### 1. Launch with Docker Compose
+### 1. One-Line Easy Install (For Humans)
+
+Clone the repository and run the unified installer:
+
+```bash
+git clone https://github.com/syntax-error-root/agentlens.git
+cd agentlens
+
+# Automatically runs pre-flight checks, generates secure keys, boots containers, and applies migrations
+./scripts/install.sh
+```
+
+- **Interactive Setup Wizard:** `./scripts/install.sh -i`
+- **Native / Bare-metal Mode:** `./scripts/install.sh --mode native`
+
+### 2. Autonomous AI Agent Auto-Configuration (For Agents)
+
+AI coding agents (Claude Code, Cursor, Devin, Antigravity, OpenHands) can self-install AgentLens and inject environment credentials headlessly:
+
+```bash
+./scripts/install.sh --agent --target-dir /path/to/agent-project --json
+```
+
+For complete agent protocols, JSON schemas, and framework hooks, see [AGENT_INSTALL.md](AGENT_INSTALL.md).
+
+---
+
+### Manual Docker Compose Launch
 
 Clone the repository and launch the self-hosted stack:
 

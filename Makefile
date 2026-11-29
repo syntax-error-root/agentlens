@@ -1,4 +1,10 @@
-.PHONY: setup up down migrate fmt lint test build clean
+.PHONY: setup up down migrate fmt lint test build clean install install-agent
+
+install:
+	./scripts/install.sh
+
+install-agent:
+	./scripts/install.sh --agent --json
 
 setup:
 	pnpm install
