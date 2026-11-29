@@ -25,6 +25,7 @@ pub struct DatabaseConfig {
     pub url: String,
     pub max_connections: u32,
     pub min_connections: u32,
+    pub auto_migrate: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -82,6 +83,9 @@ impl Default for AppConfig {
                     .ok()
                     .and_then(|v| v.parse().ok())
                     .unwrap_or(2),
+                auto_migrate: env::var("AUTO_MIGRATE")
+                    .map(|v| !v.eq_ignore_ascii_case("false") && v != "0")
+                    .unwrap_or(true),
             },
             security: SecurityConfig {
                 session_secret: env::var("SESSION_SECRET")

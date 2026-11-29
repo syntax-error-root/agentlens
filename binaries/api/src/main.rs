@@ -2,7 +2,7 @@
 
 use agentlens_api::{create_router, AppState};
 use agentlens_config::AppConfig;
-use agentlens_database::create_pool;
+use agentlens_database::{create_pool, run_migrations};
 use std::net::SocketAddr;
 use tokio::signal;
 use tracing::{error, info, warn};
@@ -18,11 +18,29 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let config = AppConfig::from_env();
     config.validate()?;
+
+    let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|arg| arg == "--migrate-only") {
+        info!("Running agentlens-api in migrate-only mode.");
+        let pool = create_pool(&config).await?;
+        run_migrations(&pool).await?;
+        info!("Database migrations applied successfully. Exiting.");
+        return Ok(());
+    }
+
     info!("Starting agentlens-api (env: {})", config.environment);
 
     let db_pool = match create_pool(&config).await {
         Ok(pool) => {
             info!("Connected to PostgreSQL at {}", config.database.url);
+            if config.database.auto_migrate {
+                info!("Auto-migration enabled; applying pending migrations...");
+                if let Err(err) = run_migrations(&pool).await {
+                    error!("Database auto-migration failed: {}", err);
+                    return Err(Box::new(err) as Box<dyn std::error::Error>);
+                }
+                info!("Database auto-migration completed successfully.");
+            }
             Some(pool)
         }
         Err(err) => {
