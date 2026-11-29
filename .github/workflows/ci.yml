@@ -8,8 +8,57 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  pr-title-check:
+    name: Conventional PR Title Check
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Validate PR Title Format
+        run: |
+          TITLE="${{ github.event.pull_request.title }}"
+          REGEX="^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9_\-\/]+\))?!?: .+$"
+          if [[ ! "$TITLE" =~ $REGEX ]]; then
+            echo "::error::PR title '$TITLE' does not follow Conventional Commits specification."
+            echo "Expected format: '<type>(<optional-scope>): <description>'"
+            echo "Example types: feat, fix, docs, chore, refactor, test, ci, perf"
+            exit 1
+          fi
+          echo "PR title conforms to Conventional Commits: $TITLE"
+
+  scripts-and-infra-checks:
+    name: Scripts & Deployment Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Shell Scripts Syntax
+        run: |
+          for f in scripts/*.sh; do
+            echo "Validating syntax: $f"
+            bash -n "$f"
+          done
+
+      - name: Validate Installer CLI
+        run: |
+          chmod +x scripts/install.sh
+          ./scripts/install.sh --help
+
+      - name: Validate Python Verifier Syntax
+        run: |
+          python3 -m py_compile scripts/verify_telemetry.py
+
+      - name: Validate Docker Compose Configurations
+        run: |
+          docker compose -f docker-compose.yml config >/dev/null
+          docker compose -f deployments/docker/docker-compose.prod.yml config >/dev/null
+
   rust-checks:
     name: Rust Workspace Checks
     runs-on: ubuntu-latest
@@ -147,3 +196,26 @@ jobs:
         run: |
           cd sdk/python
           uv run pytest
+
+  ci-gate:
+    name: CI Quality Gate (Required for Merge)
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - rust-checks
+      - dashboard-checks
+      - typescript-sdk-checks
+      - python-sdk-checks
+      - scripts-and-infra-checks
+    steps:
+      - name: Check All Upstream Job Results
+        run: |
+          RESULTS="${{ join(needs.*.result, ' ') }}"
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != "success" ] && [ "$r" != "skipped" ]; then
+              echo "::error::One or more mandatory CI checks failed. Pull Request cannot be merged."
+              exit 1
+            fi
+          done
+          echo "All quality gate checks passed successfully."
