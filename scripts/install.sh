@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# AgentLens Unified Self-Hosted Installer & Agent Auto-Configurator
-# Supports: Zero-touch human setup, interactive customization, and headless AI agent orchestration.
+# AgentLens Unified Self-Hosted Installer
+# Supports: Standard Docker Compose setup and interactive configuration.
 # ==============================================================================
 set -euo pipefail
 
@@ -21,10 +21,7 @@ RESET="\033[0m"
 MODE="docker"
 INTERACTIVE=false
 HEADLESS=false
-AGENT_MODE=false
-JSON_OUTPUT=false
 SKIP_BOOTSTRAP=false
-TARGET_DIR=""
 
 API_PORT="8080"
 OTLP_PORT="4318"
@@ -36,32 +33,24 @@ ORG_NAME="Default Organization"
 PROJECT_NAME="Default Project"
 
 log() {
-    if [ "$JSON_OUTPUT" = false ]; then
-        echo -e "${BLUE}[AgentLens]${RESET} $*"
-    fi
+    echo -e "${BLUE}[AgentLens]${RESET} $*"
 }
 
 log_success() {
-    if [ "$JSON_OUTPUT" = false ]; then
-        echo -e "${GREEN}[✔]${RESET} $*"
-    fi
+    echo -e "${GREEN}[✔]${RESET} $*"
 }
 
 log_warn() {
-    if [ "$JSON_OUTPUT" = false ]; then
-        echo -e "${YELLOW}[⚠]${RESET} $*" >&2
-    fi
+    echo -e "${YELLOW}[⚠]${RESET} $*" >&2
 }
 
 log_error() {
-    if [ "$JSON_OUTPUT" = false ]; then
-        echo -e "${RED}[✖]${RESET} $*" >&2
-    fi
+    echo -e "${RED}[✖]${RESET} $*" >&2
 }
 
 show_help() {
     cat <<EOF
-AgentLens Unified Installer & Agent Auto-Configurator
+AgentLens Unified Installer
 
 Usage:
   ./scripts/install.sh [options]
@@ -69,10 +58,7 @@ Usage:
 Modes:
   --mode <docker|native>     Installation target (default: docker)
   -i, --interactive          Interactive prompt wizard
-  --headless                 Non-interactive automated installation (default if agent)
-  --agent                    Autonomous AI Agent mode (silent logs, outputs .env.agentlens)
-  --json                     Output final provisioning details as structured JSON to stdout
-  --target-dir <path>        Inject .env.agentlens into an external project directory
+  --headless                 Non-interactive automated installation
 
 Options:
   --api-port <port>          API listener port (default: 8080)
@@ -86,11 +72,11 @@ Options:
   -h, --help                 Show this help message
 
 Examples:
-  # Standard one-line human install:
+  # Standard Git clone & run:
   ./scripts/install.sh
 
-  # AI Agent headless installation & auto-injection:
-  ./scripts/install.sh --agent --target-dir ../my-ai-agent --json
+  # Interactive configuration:
+  ./scripts/install.sh -i
 EOF
     exit 0
 }
@@ -109,20 +95,6 @@ while [[ $# -gt 0 ]]; do
         --headless)
             HEADLESS=true
             shift
-            ;;
-        --agent)
-            AGENT_MODE=true
-            HEADLESS=true
-            shift
-            ;;
-        --json)
-            JSON_OUTPUT=true
-            HEADLESS=true
-            shift
-            ;;
-        --target-dir)
-            TARGET_DIR="$2"
-            shift 2
             ;;
         --api-port)
             API_PORT="$2"
@@ -400,41 +372,8 @@ print(json.dumps({
     fi
 fi
 
-# 7. Agent Auto-Config File Emission
-AGENT_DOTENV="${ROOT_DIR}/.env.agentlens"
-cat <<EOF > "$AGENT_DOTENV"
-# AgentLens Agent Connection Environment
-# Generated on $(date -u +"%Y-%m-%dT%H:%M:%SZ")
-AGENTLENS_API_KEY="${API_KEY}"
-AGENTLENS_BASE_URL="${API_URL}"
-AGENTLENS_PROJECT_ID="${PROJECT_ID}"
-OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:${OTLP_PORT}"
-OTEL_EXPORTER_OTLP_HEADERS="x-agentlens-key=${API_KEY}"
-EOF
-
-if [ -n "$TARGET_DIR" ] && [ -d "$TARGET_DIR" ]; then
-    cp "$AGENT_DOTENV" "${TARGET_DIR}/.env.agentlens"
-    log_success "Injected .env.agentlens into target directory: ${TARGET_DIR}"
-fi
-
-# 8. Output Presentation
-if [ "$JSON_OUTPUT" = true ]; then
-    python3 -c "import json
-result = {
-    'status': 'ready',
-    'dashboard_url': '$DASHBOARD_URL',
-    'api_url': '$API_URL/api/v1',
-    'otlp_endpoint': '$OTLP_URL',
-    'admin_email': '$ADMIN_EMAIL',
-    'admin_password': '$ADMIN_PASSWORD',
-    'organization_id': '$ORG_ID',
-    'project_id': '$PROJECT_ID',
-    'api_key': '$API_KEY',
-    'agent_env_file': '$AGENT_DOTENV'
-}
-print(json.dumps(result, indent=2))"
-else
-    cat <<EOF
+# 7. Output Presentation
+cat <<EOF
 
 ${BOLD}╔═════════════════════════════════════════════════════════════════════════════╗${RESET}
 ${BOLD}║                  AgentLens Platform Successfully Installed                  ║${RESET}
@@ -452,7 +391,6 @@ ${BOLD}── Administrative Credentials ─────────────
 
 ${BOLD}── Agent Telemetry Key ────────────────────────────────────────────────────────${RESET}
   ${GREEN}AGENTLENS_API_KEY:${RESET}   ${API_KEY:-[Preserved in existing configuration]}
-  ${CYAN}Agent Dotfile:${RESET}       ${AGENT_DOTENV}
 
 ${BOLD}── Quick Verification ─────────────────────────────────────────────────────────${RESET}
   Send a test trace from Python:
@@ -462,4 +400,3 @@ ${BOLD}── Quick Verification ───────────────�
     ${YELLOW}xdg-open ${DASHBOARD_URL} || open ${DASHBOARD_URL}${RESET}
 
 EOF
-fi
