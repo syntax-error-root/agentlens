@@ -81,36 +81,9 @@
 
 ## Quickstart
 
-### 1. One-Line Easy Install (For Humans)
+### Standard Git Clone & Run
 
-Clone the repository and run the unified installer:
-
-```bash
-git clone https://github.com/syntax-error-root/agentlens.git
-cd agentlens
-
-# Automatically runs pre-flight checks, generates secure keys, boots containers, and applies migrations
-./scripts/install.sh
-```
-
-- **Interactive Setup Wizard:** `./scripts/install.sh -i`
-- **Native / Bare-metal Mode:** `./scripts/install.sh --mode native`
-
-### 2. Autonomous AI Agent Auto-Configuration (For Agents)
-
-AI coding agents (Claude Code, Cursor, Devin, Antigravity, OpenHands) can self-install AgentLens and inject environment credentials headlessly:
-
-```bash
-./scripts/install.sh --agent --target-dir /path/to/agent-project --json
-```
-
-For complete agent protocols, JSON schemas, and framework hooks, see [AGENT_INSTALL.md](AGENT_INSTALL.md).
-
----
-
-### Manual Docker Compose Launch
-
-Clone the repository and launch the self-hosted stack:
+Clone repository and launch self-hosted stack via Docker Compose:
 
 ```bash
 git clone https://github.com/syntax-error-root/agentlens.git
@@ -120,12 +93,18 @@ cd agentlens
 docker compose up -d
 ```
 
-Once running:
-- **Web Dashboard:** [http://localhost:3000](http://localhost:3000)
+Once services are running:
+- **Web Dashboard & First-Time Setup:** [http://localhost:3000](http://localhost:3000) (visit `/bootstrap` to create owner account and project API keys)
 - **OTLP Ingestion Receiver:** `http://localhost:4318/v1/traces`
 - **Control-Plane API:** `http://localhost:8080/api/v1`
 
-First time setup? Visit [http://localhost:3000/bootstrap](http://localhost:3000/bootstrap) to create your initial administrator account and organization.
+Alternatively, use the automated installer script for pre-flight validation and secret generation:
+
+```bash
+./scripts/install.sh
+# Or interactive wizard:
+./scripts/install.sh -i
+```
 
 ---
 
