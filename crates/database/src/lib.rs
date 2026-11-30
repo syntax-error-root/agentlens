@@ -1582,11 +1582,7 @@ impl<'a> AgentsRepository<'a> {
         Ok(row)
     }
 
-    pub async fn delete(
-        &self,
-        project_id: Uuid,
-        agent_id: Uuid,
-    ) -> Result<bool, DatabaseError> {
+    pub async fn delete(&self, project_id: Uuid, agent_id: Uuid) -> Result<bool, DatabaseError> {
         let result = sqlx::query(
             r#"
             DELETE FROM agents

@@ -393,11 +393,7 @@ pub async fn delete_agent_handler(
     {
         Ok(Some(r)) => r,
         Ok(None) => {
-            return (
-                StatusCode::FORBIDDEN,
-                Json(json!({ "error": "Forbidden" })),
-            )
-                .into_response();
+            return (StatusCode::FORBIDDEN, Json(json!({ "error": "Forbidden" }))).into_response();
         }
         Err(e) => {
             return (
