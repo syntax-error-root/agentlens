@@ -35,19 +35,19 @@ services:
     networks:
       - agentlens-internal
 
-  minio:
-    image: ${MINIO_IMAGE:-quay.io/minio/aistor/minio:latest}
-    container_name: agentlens-minio
+  aistor:
+    image: ${AISTOR_IMAGE:-quay.io/minio/aistor/minio:latest}
+    container_name: agentlens-aistor
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_ROOT_USER: ${AISTOR_ROOT_USER:-aistoradmin}
+      MINIO_ROOT_PASSWORD: ${AISTOR_ROOT_PASSWORD:-aistoradmin}
     ports:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
     volumes:
-      - minio-data:/data
+      - aistor-data:/data
     networks:
       - agentlens-internal
 
@@ -121,4 +121,4 @@ networks:
 volumes:
   postgres-data:
   redis-data:
-  minio-data:
+  aistor-data:

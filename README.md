@@ -32,7 +32,7 @@
 - **Production-Ready Dashboard:** Next.js App Router console featuring first-owner bootstrap, agent registry, cursor-paginated trace explorer, interactive span waterfall, and analytics charts.
 - **In-Dashboard Interactive Agent Chat:** Directly test and prompt connected agents from the dashboard with live Server-Sent Events (SSE) streaming. Supports OpenAI-compatible agent endpoints, multi-turn session persistence, and connection-level SSRF defense.
 - **Framework Integrations:** First-class, non-invasive callbacks and adapters for **LangGraph**, **LiteLLM**, **CrewAI**, **OpenAI Agents SDK**, and **MCP (Model Context Protocol)** tools.
-- **Production Hardened:** Non-root OCI containers (`UID:GID 65532:65532`), network-isolated compose tiers, automated large payload offloading to S3/MinIO (> 64 KiB), retention cleanup, and verified SHA-256 backup/restore tooling.
+- **Production Hardened:** Non-root OCI containers (`UID:GID 65532:65532`), network-isolated compose tiers, automated large payload offloading to S3/AIStor (> 64 KiB), retention cleanup, and verified SHA-256 backup/restore tooling.
 
 ---
 
@@ -57,7 +57,7 @@
              v                                               v
 +--------------------------+                   +---------------------------+
 |      PostgreSQL 16       |                   |       Object Storage      |
-|  - Traces & Spans        |                   | (MinIO / S3 > 64 KiB)     |
+|  - Traces & Spans        |                   | (AIStor / S3 > 64 KiB)    |
 |  - Transactional Outbox  |                   |                           |
 +------------+-------------+                   +-------------+-------------+
              ^                                               ^
@@ -89,7 +89,7 @@ Clone repository and launch self-hosted stack via Docker Compose:
 git clone https://github.com/syntax-error-root/agentlens.git
 cd agentlens
 
-# Start PostgreSQL, Redis, MinIO, API, Worker, and Dashboard
+# Start PostgreSQL, Redis, AIStor, API, Worker, and Dashboard
 docker compose up -d
 ```
 

@@ -254,7 +254,7 @@ if [ ! -f "$ENV_FILE" ]; then
     SESSION_SECRET="$(rand_hex 32)"
     APP_ENCRYPTION_KEY="$(rand_hex 32)"
     POSTGRES_PASS="$(rand_alnum 24)"
-    MINIO_PASS="$(rand_alnum 24)"
+    AISTOR_PASS="$(rand_alnum 24)"
 
     cat <<EOF > "$ENV_FILE"
 # AgentLens Environment Configuration
@@ -270,9 +270,11 @@ DATABASE_URL=postgres://postgres:${POSTGRES_PASS}@postgres:5432/agentlens
 
 REDIS_URL=redis://redis:6379
 
-MINIO_ROOT_USER=minioadmin
-MINIO_ROOT_PASSWORD=${MINIO_PASS}
-S3_ENDPOINT=http://minio:9000
+AISTOR_ROOT_USER=aistoradmin
+AISTOR_ROOT_PASSWORD=${AISTOR_PASS}
+MINIO_ROOT_USER=aistoradmin
+MINIO_ROOT_PASSWORD=${AISTOR_PASS}
+S3_ENDPOINT=http://aistor:9000
 S3_BUCKET=agentlens-payloads
 
 SESSION_SECRET=${SESSION_SECRET}

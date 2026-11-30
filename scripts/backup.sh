@@ -27,9 +27,11 @@ DB_SHA256="$(sha256sum "${DUMP_FILE}" | awk '{print $1}')"
 # 3. Snapshot Object Storage if configured
 S3_BACKUP_STATUS="skipped"
 if [ -n "${S3_ENDPOINT}" ] && command -v mc &> /dev/null; then
-    echo "==> Syncing S3/MinIO objects from bucket: ${S3_BUCKET}..."
+    echo "==> Syncing S3/AIStor objects from bucket: ${S3_BUCKET}..."
     mkdir -p "${TARGET_DIR}/s3_payloads"
-    mc alias set local "${S3_ENDPOINT}" "${MINIO_ROOT_USER:-minioadmin}" "${MINIO_ROOT_PASSWORD:-minioadmin}" >/dev/null 2>&1 || true
+    AUTH_USER="${AISTOR_ROOT_USER:-${MINIO_ROOT_USER:-aistoradmin}}"
+    AUTH_PASS="${AISTOR_ROOT_PASSWORD:-${MINIO_ROOT_PASSWORD:-aistoradmin}}"
+    mc alias set local "${S3_ENDPOINT}" "${AUTH_USER}" "${AUTH_PASS}" >/dev/null 2>&1 || true
     mc mirror "local/${S3_BUCKET}" "${TARGET_DIR}/s3_payloads" >/dev/null 2>&1 || true
     S3_BACKUP_STATUS="completed"
 fi
