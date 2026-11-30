@@ -57,7 +57,7 @@ services:
       - agentlens-internal
 
   minio:
-    image: minio/minio:RELEASE.2024-11-07T00-52-28Z
+    image: ${MINIO_IMAGE:-quay.io/minio/aistor/minio:latest}
     container_name: agentlens-prod-minio
     restart: unless-stopped
     security_opt:
@@ -70,7 +70,7 @@ services:
     volumes:
       - minio-prod-data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
       retries: 5

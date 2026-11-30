@@ -36,7 +36,7 @@ services:
       - agentlens-internal
 
   minio:
-    image: minio/minio:RELEASE.2024-11-07T00-52-28Z
+    image: ${MINIO_IMAGE:-quay.io/minio/aistor/minio:latest}
     container_name: agentlens-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
