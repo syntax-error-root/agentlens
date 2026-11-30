@@ -50,10 +50,12 @@ fi
 echo "==> Restoring PostgreSQL schema and data..."
 pg_restore --clean --if-exists --no-owner --no-privileges -d "${DATABASE_URL}" "${DUMP_FILE}" || true
 
-# Restore S3/MinIO objects if snapshot exists
+# Restore S3/AIStor objects if snapshot exists
 if [ -d "${BACKUP_DIR}/s3_payloads" ] && [ -n "${S3_ENDPOINT}" ] && command -v mc &> /dev/null; then
-    echo "==> Restoring S3/MinIO objects into bucket: ${S3_BUCKET}..."
-    mc alias set local "${S3_ENDPOINT}" "${MINIO_ROOT_USER:-minioadmin}" "${MINIO_ROOT_PASSWORD:-minioadmin}" >/dev/null 2>&1 || true
+    echo "==> Restoring S3/AIStor objects into bucket: ${S3_BUCKET}..."
+    AUTH_USER="${AISTOR_ROOT_USER:-${MINIO_ROOT_USER:-aistoradmin}}"
+    AUTH_PASS="${AISTOR_ROOT_PASSWORD:-${MINIO_ROOT_PASSWORD:-aistoradmin}}"
+    mc alias set local "${S3_ENDPOINT}" "${AUTH_USER}" "${AUTH_PASS}" >/dev/null 2>&1 || true
     mc mb "local/${S3_BUCKET}" >/dev/null 2>&1 || true
     mc mirror "${BACKUP_DIR}/s3_payloads" "local/${S3_BUCKET}" >/dev/null 2>&1 || true
 fi

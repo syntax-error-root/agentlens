@@ -56,19 +56,19 @@ services:
     networks:
       - agentlens-internal
 
-  minio:
-    image: ${MINIO_IMAGE:-quay.io/minio/aistor/minio:latest}
-    container_name: agentlens-prod-minio
+  aistor:
+    image: ${AISTOR_IMAGE:-quay.io/minio/aistor/minio:latest}
+    container_name: agentlens-prod-aistor
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
     command: server /data
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_ROOT_USER: ${AISTOR_ROOT_USER:-aistoradmin}
+      MINIO_ROOT_PASSWORD: ${AISTOR_ROOT_PASSWORD:-aistoradmin}
     # No exposed host ports in production; internal communication only
     volumes:
-      - minio-prod-data:/data
+      - aistor-prod-data:/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 10s
@@ -96,7 +96,7 @@ services:
       OTLP_HTTP_BIND_ADDR: "0.0.0.0:4318"
       DATABASE_URL: "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-agentlens}"
       REDIS_URL: "redis://redis:6379"
-      S3_ENDPOINT: "http://minio:9000"
+      S3_ENDPOINT: "http://aistor:9000"
       S3_BUCKET: ${S3_BUCKET:-agentlens-payloads}
       APP_ENV: "production"
       SESSION_SECRET: ${SESSION_SECRET}
@@ -130,7 +130,7 @@ services:
     environment:
       DATABASE_URL: "postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-agentlens}"
       REDIS_URL: "redis://redis:6379"
-      S3_ENDPOINT: "http://minio:9000"
+      S3_ENDPOINT: "http://aistor:9000"
       S3_BUCKET: ${S3_BUCKET:-agentlens-payloads}
       APP_ENV: "production"
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
@@ -178,4 +178,4 @@ networks:
 volumes:
   postgres-prod-data:
   redis-prod-data:
-  minio-prod-data:
+  aistor-prod-data:
