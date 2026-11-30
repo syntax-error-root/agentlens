@@ -351,6 +351,90 @@ pub async fn update_agent_handler(
     }
 }
 
+pub async fn delete_agent_handler(
+    State(state): State<Arc<AppState>>,
+    Extension(session): Extension<SessionPayload>,
+    Path(agent_id): Path<Uuid>,
+) -> Response {
+    let pool = match &state.db {
+        Some(p) => p,
+        None => {
+            return (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({ "error": "Database unavailable" })),
+            )
+                .into_response();
+        }
+    };
+
+    let agent_repo = AgentsRepository::new(pool);
+    let agent = match agent_repo.get_by_id_global(agent_id).await {
+        Ok(Some(a)) => a,
+        Ok(None) => {
+            return (
+                StatusCode::NOT_FOUND,
+                Json(json!({ "error": format!("Agent {agent_id} not found") })),
+            )
+                .into_response();
+        }
+        Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": format!("Database error: {e}") })),
+            )
+                .into_response();
+        }
+    };
+
+    let member_repo = OrganizationMembersRepository::new(pool);
+    let role = match member_repo
+        .get_role(agent.organization_id, session.user_id)
+        .await
+    {
+        Ok(Some(r)) => r,
+        Ok(None) => {
+            return (
+                StatusCode::FORBIDDEN,
+                Json(json!({ "error": "Forbidden" })),
+            )
+                .into_response();
+        }
+        Err(e) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": format!("Failed to verify permissions: {e}") })),
+            )
+                .into_response();
+        }
+    };
+
+    if let Err(e) = require_admin_or_owner(role) {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "error": format!("Admin or Owner permissions required: {e}") })),
+        )
+            .into_response();
+    }
+
+    match agent_repo.delete(agent.project_id, agent.id).await {
+        Ok(true) => (
+            StatusCode::OK,
+            Json(json!({ "status": "deleted", "id": agent.id })),
+        )
+            .into_response(),
+        Ok(false) => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Agent not found or already deleted" })),
+        )
+            .into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": format!("Failed to delete agent: {e}") })),
+        )
+            .into_response(),
+    }
+}
+
 pub async fn list_agent_versions_handler(
     State(state): State<Arc<AppState>>,
     Extension(session): Extension<SessionPayload>,

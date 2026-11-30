@@ -101,7 +101,9 @@ pub fn create_router(state: AppState) -> Router {
         )
         .route(
             "/api/v1/agents/{agent_id}",
-            get(agents::get_agent_handler).patch(agents::update_agent_handler),
+            get(agents::get_agent_handler)
+                .patch(agents::update_agent_handler)
+                .delete(agents::delete_agent_handler),
         )
         .route(
             "/api/v1/agents/{agent_id}/versions",
