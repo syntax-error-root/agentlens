@@ -9,5 +9,6 @@ This directory contains reference documentation and adapter pointers for popular
 | **CrewAI** | `pip install "agentlens[crewai]"` | Step and task callbacks mapping Crew agents, tasks, and tools into nested waterfall traces |
 | **OpenAI Agents** | `pip install "agentlens[openai-agents]"` | Tracing agent handoffs, guardrail checks, model generations, and function tool calls |
 | **MCP** | `pip install "agentlens[mcp]"` | JSON-RPC middleware for Model Context Protocol `tools/call`, `resources/read`, and `prompts/get` |
+| **Herdr** | [Reference Guide](herdr/README.md) | Persistent terminal manager integration for monitoring multi-pane coding agents |
 
 All adapters strictly inherit the active client's `capture_content = False` setting by default, ensuring zero leakage of prompts, completions, and sensitive tool parameters.

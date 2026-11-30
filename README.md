@@ -31,7 +31,7 @@
 - **Versioned Exact Model Pricing:** Exact decimal cost tracking (`rust_decimal`) with versioned provider rate cards. Unpriced models surface truthfully as `NULL` / `has_unpriced_usage` rather than misleading $0.00 estimates.
 - **Production-Ready Dashboard:** Next.js App Router console featuring first-owner bootstrap, agent registry, cursor-paginated trace explorer, interactive span waterfall, and analytics charts.
 - **In-Dashboard Interactive Agent Chat:** Directly test and prompt connected agents from the dashboard with live Server-Sent Events (SSE) streaming. Supports OpenAI-compatible agent endpoints, multi-turn session persistence, and connection-level SSRF defense.
-- **Framework Integrations:** First-class, non-invasive callbacks and adapters for **LangGraph**, **LiteLLM**, **CrewAI**, **OpenAI Agents SDK**, and **MCP (Model Context Protocol)** tools.
+- **Framework Integrations:** First-class, non-invasive callbacks and adapters for **LangGraph**, **LiteLLM**, **CrewAI**, **OpenAI Agents SDK**, **MCP (Model Context Protocol)** tools, and **Herdr** persistent terminal multiplexing.
 - **Production Hardened:** Non-root OCI containers (`UID:GID 65532:65532`), network-isolated compose tiers, automated large payload offloading to S3/AIStor (> 64 KiB), retention cleanup, and verified SHA-256 backup/restore tooling.
 
 ---
