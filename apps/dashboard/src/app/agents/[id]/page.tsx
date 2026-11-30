@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { Agent, AgentHealthReport, AgentVersion, Trace } from "@/types";
 import { AgentChatPane } from "@/components/chat/AgentChatPane";
@@ -16,10 +16,13 @@ import {
   Layers,
   MessageSquare,
   RefreshCw,
+  Trash2,
+  X,
 } from "lucide-react";
 
 export default function AgentDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const agentId = params.id as string;
 
   const [agent, setAgent] = useState<Agent | null>(null);
@@ -30,6 +33,10 @@ export default function AgentDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"chat" | "traces" | "versions">("chat");
+
+  // Delete modal state
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!agentId) return;
@@ -58,6 +65,19 @@ export default function AgentDetailPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const handleDeleteAgent = async () => {
+    setDeleting(true);
+    setError(null);
+    try {
+      await api.agents.delete(agentId);
+      router.push("/agents");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete agent");
+      setDeleting(false);
+      setIsDeleteModalOpen(false);
+    }
+  };
 
   const formatDuration = (val: number | null): string => {
     if (val === null || val === undefined) return "—";
@@ -105,14 +125,23 @@ export default function AgentDetailPage() {
           <ArrowLeft size={14} />
           <span>Back to agent registry</span>
         </Link>
-        <button
-          onClick={loadData}
-          disabled={loading}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-800 bg-neutral-900 text-xs text-neutral-300 hover:text-neutral-100 hover:bg-neutral-850 transition-colors disabled:opacity-50"
-        >
-          <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
-          <span>Reload</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={loadData}
+            disabled={loading}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-800 bg-neutral-900 text-xs text-neutral-300 hover:text-neutral-100 hover:bg-neutral-850 transition-colors disabled:opacity-50"
+          >
+            <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+            <span>Reload</span>
+          </button>
+          <button
+            onClick={() => setIsDeleteModalOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-900/50 bg-rose-950/30 text-xs text-rose-300 hover:bg-rose-950/60 hover:text-rose-200 transition-colors"
+          >
+            <Trash2 size={13} />
+            <span>Remove Agent</span>
+          </button>
+        </div>
       </div>
 
       {/* Agent Summary Card */}
@@ -394,6 +423,53 @@ export default function AgentDetailPage() {
               )}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {isDeleteModalOpen && (
+        <div className="fixed inset-0 z-50 bg-neutral-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-sm bg-neutral-900 border border-neutral-800 rounded-xl p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
+              <h3 className="text-sm font-semibold text-rose-400 flex items-center gap-2">
+                <Trash2 size={16} />
+                <span>Remove Agent</span>
+              </h3>
+              <button
+                onClick={() => setIsDeleteModalOpen(false)}
+                className="text-neutral-500 hover:text-neutral-300"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <p className="text-xs text-neutral-300">
+              Are you sure you want to remove agent{" "}
+              <span className="font-semibold text-neutral-100">
+                &quot;{agent.name}&quot;
+              </span>
+              ? Associated version configs and chat sessions will be pruned. Historical traces remain intact.
+            </p>
+
+            <div className="pt-2 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsDeleteModalOpen(false)}
+                disabled={deleting}
+                className="px-3 py-1.5 rounded-lg border border-neutral-800 text-xs text-neutral-400 hover:bg-neutral-850 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteAgent}
+                disabled={deleting}
+                className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs transition-colors disabled:opacity-50"
+              >
+                {deleting ? "Removing..." : "Remove Agent"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

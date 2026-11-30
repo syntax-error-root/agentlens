@@ -13,6 +13,7 @@ import {
   ExternalLink,
   Plus,
   RefreshCw,
+  Trash2,
   X,
 } from "lucide-react";
 
@@ -29,6 +30,10 @@ export default function AgentsPage() {
   const [language, setLanguage] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // Delete agent state
+  const [agentToDelete, setAgentToDelete] = useState<Agent | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchAgents = useCallback(async () => {
     if (!currentProject) return;
@@ -73,6 +78,22 @@ export default function AgentsPage() {
       setError(err instanceof Error ? err.message : "Failed to create agent");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteAgent = async () => {
+    if (!agentToDelete) return;
+    setDeleting(true);
+    setError(null);
+
+    try {
+      await api.agents.delete(agentToDelete.id);
+      setAgentToDelete(null);
+      fetchAgents();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete agent");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -152,34 +173,56 @@ export default function AgentsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {agents.map((agent) => (
-            <Link
+            <div
               key={agent.id}
-              href={`/agents/${agent.id}`}
-              className="p-5 rounded-xl border border-neutral-850 bg-neutral-900/40 hover:bg-neutral-850/50 hover:border-neutral-700 transition-all flex flex-col justify-between group space-y-4"
+              className="p-5 rounded-xl border border-neutral-850 bg-neutral-900/40 hover:bg-neutral-850/50 hover:border-neutral-700 transition-all flex flex-col justify-between group space-y-4 relative"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                  <Link
+                    href={`/agents/${agent.id}`}
+                    className="flex items-center gap-2 group-hover:text-emerald-400 transition-colors"
+                  >
                     <div className="w-7 h-7 rounded-lg bg-purple-950/70 border border-purple-800/60 flex items-center justify-center text-purple-400">
                       <Bot size={15} />
                     </div>
                     <span className="font-semibold text-sm text-neutral-100 group-hover:text-emerald-400 transition-colors">
                       {agent.name}
                     </span>
+                  </Link>
+
+                  <div className="flex items-center gap-1.5">
+                    {agent.framework && (
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-neutral-800 bg-neutral-950 text-neutral-400">
+                        {agent.framework}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      title="Delete Agent"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        setAgentToDelete(agent);
+                      }}
+                      className="p-1 rounded text-neutral-500 hover:text-rose-400 hover:bg-rose-950/40 border border-transparent hover:border-rose-900/60 transition-colors"
+                    >
+                      <Trash2 size={13} />
+                    </button>
                   </div>
-                  {agent.framework && (
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-neutral-800 bg-neutral-950 text-neutral-400">
-                      {agent.framework}
-                    </span>
-                  )}
                 </div>
 
-                <p className="text-xs text-neutral-400 line-clamp-2">
-                  {agent.description || "No description provided."}
-                </p>
+                <Link href={`/agents/${agent.id}`} className="block">
+                  <p className="text-xs text-neutral-400 line-clamp-2">
+                    {agent.description || "No description provided."}
+                  </p>
+                </Link>
               </div>
 
-              <div className="pt-3 border-t border-neutral-850/80 flex items-center justify-between text-[11px] font-mono text-neutral-500">
+              <Link
+                href={`/agents/${agent.id}`}
+                className="pt-3 border-t border-neutral-850/80 flex items-center justify-between text-[11px] font-mono text-neutral-500"
+              >
                 <div className="flex items-center gap-1">
                   <Code2 size={13} />
                   <span>{agent.language || "python"}</span>
@@ -189,8 +232,8 @@ export default function AgentsPage() {
                     ? `Seen ${new Date(agent.last_seen_at).toLocaleDateString()}`
                     : "Never executed"}
                 </div>
-              </div>
-            </Link>
+              </Link>
+            </div>
           ))}
         </div>
       )}
@@ -283,6 +326,53 @@ export default function AgentsPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {agentToDelete && (
+        <div className="fixed inset-0 z-50 bg-neutral-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-sm bg-neutral-900 border border-neutral-800 rounded-xl p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
+              <h3 className="text-sm font-semibold text-rose-400 flex items-center gap-2">
+                <Trash2 size={16} />
+                <span>Remove Agent</span>
+              </h3>
+              <button
+                onClick={() => setAgentToDelete(null)}
+                className="text-neutral-500 hover:text-neutral-300"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <p className="text-xs text-neutral-300">
+              Are you sure you want to remove agent{" "}
+              <span className="font-semibold text-neutral-100">
+                &quot;{agentToDelete.name}&quot;
+              </span>
+              ? Associated version configs and chat sessions will be pruned. Historical traces remain intact.
+            </p>
+
+            <div className="pt-2 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAgentToDelete(null)}
+                disabled={deleting}
+                className="px-3 py-1.5 rounded-lg border border-neutral-800 text-xs text-neutral-400 hover:bg-neutral-850 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteAgent}
+                disabled={deleting}
+                className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs transition-colors disabled:opacity-50"
+              >
+                {deleting ? "Removing..." : "Remove Agent"}
+              </button>
+            </div>
           </div>
         </div>
       )}

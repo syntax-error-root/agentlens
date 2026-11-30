@@ -280,6 +280,14 @@ export const api = {
         body: JSON.stringify(input),
       });
     },
+    async delete(agentId: string): Promise<{ status: string; id: string }> {
+      return request<{ status: string; id: string }>(
+        `/api/v1/agents/${encodeURIComponent(agentId)}`,
+        {
+          method: "DELETE",
+        }
+      );
+    },
     async listVersions(agentId: string): Promise<AgentVersion[]> {
       return request<AgentVersion[]>(`/api/v1/agents/${encodeURIComponent(agentId)}/versions`);
     },

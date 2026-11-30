@@ -1582,6 +1582,25 @@ impl<'a> AgentsRepository<'a> {
         Ok(row)
     }
 
+    pub async fn delete(
+        &self,
+        project_id: Uuid,
+        agent_id: Uuid,
+    ) -> Result<bool, DatabaseError> {
+        let result = sqlx::query(
+            r#"
+            DELETE FROM agents
+            WHERE project_id = $1 AND id = $2
+            "#,
+        )
+        .bind(project_id)
+        .bind(agent_id)
+        .execute(self.pool)
+        .await?;
+
+        Ok(result.rows_affected() > 0)
+    }
+
     pub async fn list_versions(
         &self,
         project_id: Uuid,
